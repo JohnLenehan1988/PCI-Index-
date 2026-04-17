@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physical Culture Index — Results Dashboard</title>
+<style>
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#0E0E0E;--white:#FAFAF8;--off-white:#F2F0EB;--mid:#C8C5BC;--muted:#8A887F;
+  --accent:#1D9E75;--accent-dark:#0F6E56;--accent-light:#E1F5EE;
+  --warn:#BA7517;--warn-light:#FAEEDA;
+  --blue:#185FA5;--blue-light:#E6F1FB;
+  --danger:#A32D2D;--danger-light:#FCEBEB;
+  --border:rgba(14,14,14,0.10);
+  --font:'DM Sans',system-ui,sans-serif;
+  --radius:10px;--radius-lg:16px;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);font-weight:300;background:#F5F4F0;color:var(--black);min-height:100vh;line-height:1.6;margin:0}
+
+/* ─── Top bar ─── */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(14,14,14,0.94);backdrop-filter:blur(12px);
+  padding:0 2rem;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.topbar-title{color:white;font-size:13px;font-weight:600;letter-spacing:0.02em}
+.topbar-sub{color:rgba(255,255,255,0.45);font-size:12px;font-weight:300}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.pill{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.15s;border:1px solid transparent}
+.pill-emp{background:#E1F5EE;color:#0F6E56}
+.pill-lead{background:#FAEEDA;color:#BA7517}
+.pill-des{background:#E6F1FB;color:#185FA5}
+.pill-audit{background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7)}
+
+/* ─── Layout ─── */
+.shell{max-width:1120px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.grid-top{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid-bot{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:840px){.grid-top,.grid-bot{grid-template-columns:1fr}}
+
+/* ─── Cards ─── */
+.card{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:1.6rem;position:relative;overflow:hidden;
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+.card-label{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.card-value{font-size:2.8rem;font-weight:700;line-height:1;margin-bottom:4px}
+.card-note{font-size:12px;color:var(--muted);font-weight:300}
+
+/* ─── Composite score hero ─── */
+.hero-card{
+  grid-column:1/-1;
+  background:var(--black);color:white;
+  border:none;
+  display:grid;grid-template-columns:auto 1fr;gap:2.5rem;align-items:center;
+  padding:2rem 2.5rem;
+}
+.hero-ring{position:relative;width:140px;height:140px;flex-shrink:0}
+.hero-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hero-ring-bg{fill:none;stroke:rgba(255,255,255,0.08);stroke-width:8}
+.hero-ring-fg{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}
+.hero-score{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero-score-num{font-size:2.6rem;font-weight:700;color:white;line-height:1}
+.hero-score-of{font-size:12px;color:rgba(255,255,255,0.35);margin-top:2px}
+.hero-right h2{font-size:1.4rem;font-weight:700;color:white;margin-bottom:6px}
+.hero-right p{font-size:13px;color:rgba(255,255,255,0.5);line-height:1.6;max-width:440px}
+@media(max-width:600px){.hero-card{grid-template-columns:1fr;justify-items:center;text-align:center}.hero-right p{max-width:100%}}
+
+/* ─── Dimension bars ─── */
+.dim-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.dim-row:last-child{margin-bottom:0}
+.dim-label{width:100px;font-size:12px;font-weight:500;text-align:right;flex-shrink:0}
+.dim-track{flex:1;height:24px;background:var(--off-white);border-radius:6px;overflow:hidden;position:relative}
+.dim-fill{height:100%;border-radius:6px;transition:width 0.8s ease;position:relative}
+.dim-fill-audit{background:rgba(14,14,14,0.75)}
+.dim-fill-emp{background:var(--accent)}
+.dim-val{font-size:12px;font-weight:600;width:36px;text-align:left;flex-shrink:0}
+.dim-legend{display:flex;gap:16px;margin-top:12px;justify-content:flex-end}
+.dim-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.dim-legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* ─── Response table ─── */
+.resp-table{width:100%;border-collapse:collapse}
+.resp-table th{font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+.resp-table td{font-size:13px;padding:10px;border-bottom:1px solid var(--off-white);font-weight:300}
+.resp-table tr:last-child td{border-bottom:none}
+.group-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.gb-employee{background:#E1F5EE;color:#0F6E56}
+.gb-leadership{background:#FAEEDA;color:#BA7517}
+.gb-design{background:#E6F1FB;color:#185FA5}
+.gb-audit{background:rgba(14,14,14,0.06);color:var(--black)}
+
+/* ─── Employee detail bars ─── */
+.eq-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px}
+.eq-row:last-child{margin-bottom:0}
+.eq-q{width:240px;flex-shrink:0;color:var(--black);font-weight:300;line-height:1.35;text-align:right}
+.eq-track{flex:1;height:14px;background:var(--off-white);border-radius:4px;overflow:hidden}
+.eq-fill{height:100%;background:var(--accent);border-radius:4px;transition:width 0.6s ease}
+.eq-val{width:32px;font-weight:600;text-align:left;flex-shrink:0}
+@media(max-width:700px){.eq-q{width:140px;font-size:11px}}
+
+/* ─── Open responses ─── */
+.open-resp{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--off-white)}
+.open-resp:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.open-q{font-size:12px;font-weight:500;color:var(--black);margin-bottom:6px}
+.open-a{font-size:13px;color:var(--muted);line-height:1.6;font-weight:300;font-style:italic}
+
+/* ─── Tabs ─── */
+.tabs{display:flex;gap:4px;margin-bottom:1.4rem;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{padding:8px 14px;font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:all 0.15s;background:none;border-top:none;border-left:none;border-right:none;font-family:var(--font)}
+.tab:hover{color:var(--black)}
+.tab.active{color:var(--accent-dark);border-bottom-color:var(--accent)}
+
+/* ─── Empty state ─── */
+.empty{text-align:center;padding:3rem 1rem}
+.empty-icon{font-size:2.5rem;margin-bottom:1rem;opacity:0.3}
+.empty h3{font-size:1.1rem;font-weight:600;margin-bottom:0.4rem}
+.empty p{font-size:13px;color:var(--muted);max-width:360px;margin:0 auto;line-height:1.6}
+
+/* ─── Demo banner ─── */
+.demo-banner{
+  background:var(--warn-light);border:1px solid rgba(186,117,23,0.2);
+  border-radius:var(--radius);padding:12px 18px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.demo-banner p{font-size:12px;color:var(--warn);font-weight:400;margin:0}
+.demo-btn{
+  padding:6px 14px;border-radius:var(--radius);border:1px solid var(--warn);
+  background:transparent;color:var(--warn);font-family:var(--font);font-size:12px;
+  font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s;
+}
+.demo-btn:hover{background:var(--warn);color:white}
+.clear-btn{
+  padding:6px 14px;border-radius:var(--radius);border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-family:var(--font);font-size:12px;
+  font-weight:500;cursor:pointer;transition:all 0.15s;
+}
+.clear-btn:hover{background:var(--danger-light);color:var(--danger);border-color:var(--danger)}
+
+/* ─── Stat card mini ─── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:700px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem 1.2rem}
+.stat-card .card-value{font-size:2rem}
+
+/* ─── Audit detail table ─── */
+.audit-detail{width:100%}
+.audit-dim-head{font-size:12px;font-weight:600;padding:10px 0 6px;border-bottom:1px solid var(--border);margin-top:12px}
+.audit-dim-head:first-child{margin-top:0}
+.audit-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--off-white);font-size:13px}
+.audit-item:last-child{border-bottom:none}
+.audit-item-label{flex:1;font-weight:300}
+.audit-item-score{font-weight:600;width:28px;text-align:center}
+.audit-item-bar{width:100px;height:10px;background:var(--off-white);border-radius:4px;overflow:hidden}
+.audit-item-fill{height:100%;background:var(--black);border-radius:4px}
+
+/* ─── Export ─── */
+.export-btn{
+  padding:10px 20px;border-radius:var(--radius);border:1px solid var(--border);
+  background:var(--white);color:var(--black);font-family:var(--font);font-size:13px;
+  font-weight:600;cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;
+}
+.export-btn:hover{background:var(--off-white)}
+
+/* ─── Tier badge ─── */
+.tier-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:24px;font-size:13px;font-weight:600;letter-spacing:0.02em}
+.tier-icons{font-size:10px;letter-spacing:2px}
+.tier-ladder{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+.tier-rung{display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:var(--radius);font-size:12px;transition:all 0.15s}
+.tier-rung.current{font-weight:600}
+.tier-rung-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.tier-rung-label{flex:1}
+.tier-rung-range{font-size:11px;color:var(--muted);font-weight:300}
+.tier-rung-floor{font-size:10px;color:var(--mid);font-weight:300}
+
+/* ─── Excellence badges ─── */
+.exc-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.exc-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:24px;
+  background:linear-gradient(135deg,#F3EEFF 0%,#E1F5EE 100%);
+  border:1px solid rgba(139,92,246,0.15);
+  font-size:12px;font-weight:600;color:#5B21B6;
+}
+.exc-badge-star{font-size:14px}
+
+/* ─── Blocker card ─── */
+.blocker-card{
+  background:var(--warn-light);border:1px solid rgba(186,117,23,0.15);
+  border-radius:var(--radius-lg);padding:1.4rem;margin-bottom:16px;
+}
+.blocker-card h4{font-size:13px;font-weight:600;color:var(--warn);margin-bottom:8px}
+.blocker-card p{font-size:12px;color:#8B6914;line-height:1.6;margin-bottom:10px}
+.blocker-item{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px solid rgba(186,117,23,0.1)}
+.blocker-item:last-child{border-bottom:none}
+.blocker-dim{font-weight:500;width:100px}
+.blocker-current{color:var(--danger);font-weight:600}
+.blocker-arrow{color:var(--mid)}
+.blocker-needed{color:var(--accent-dark);font-weight:600}
+
+/* ─── Infographic: Radar chart ─── */
+.radar-wrap{position:relative;width:100%;max-width:480px;margin:0 auto}
+.radar-wrap svg{width:100%;height:auto;display:block}
+.radar-axis-label{font-size:12px;font-weight:500;fill:var(--black)}
+.radar-value-label{font-size:11px;font-weight:600;fill:var(--accent-dark)}
+
+/* ─── Infographic: Donut cards grid ─── */
+.donut-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.donut-card{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:1.4rem;text-align:center;position:relative;overflow:hidden;
+}
+.donut-card-dim{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:400}
+.donut-wrap{width:110px;height:110px;margin:0 auto 12px;position:relative}
+.donut-wrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut-bg{fill:none;stroke:var(--off-white);stroke-width:10}
+.donut-fg{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 0.8s ease}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-score{font-size:1.6rem;font-weight:700;line-height:1}
+.donut-of{font-size:10px;color:var(--muted)}
+.donut-card-stats{display:flex;justify-content:center;gap:16px;margin-top:8px}
+.donut-stat{text-align:center}
+.donut-stat-val{font-size:14px;font-weight:600}
+.donut-stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em}
+.donut-card .exc-inline{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:12px;
+  background:linear-gradient(135deg,#F3EEFF,#E1F5EE);
+  font-size:10px;font-weight:600;color:#5B21B6;margin-top:8px;
+}
+.infographic-section-title{
+  font-size:13px;font-weight:600;margin-bottom:12px;padding-bottom:8px;
+  border-bottom:1px solid var(--border);color:var(--black);
+}
+.dim-description{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px;font-weight:300}
+
+/* ─── Infographic: Dimension icon ─── */
+.dim-icon{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;margin:0 auto 8px;
+}
+
+/* ─── Insights tab ─── */
+.insight-card{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:1.6rem;margin-bottom:16px;position:relative;overflow:hidden;
+}
+.insight-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px;
+}
+.insight-card.severity-high::before{background:var(--danger)}
+.insight-card.severity-med::before{background:var(--warn)}
+.insight-card.severity-low::before{background:var(--accent)}
+.insight-card.severity-strength::before{background:#8B5CF6}
+.insight-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.insight-icon{
+  width:40px;height:40px;border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+}
+.insight-icon.high{background:var(--danger-light);color:var(--danger)}
+.insight-icon.med{background:var(--warn-light);color:var(--warn)}
+.insight-icon.low{background:var(--accent-light);color:var(--accent-dark)}
+.insight-icon.strength{background:#F3EEFF;color:#8B5CF6}
+.insight-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.insight-dim{font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted)}
+.insight-body{font-size:13px;color:var(--muted);line-height:1.65;font-weight:300;margin-bottom:12px}
+.insight-evidence{
+  background:var(--off-white);border-radius:var(--radius);padding:12px 16px;
+  font-size:12px;line-height:1.6;
+}
+.insight-evidence-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--mid);margin-bottom:6px}
+.insight-evidence-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:4px}
+.insight-evidence-item:last-child{margin-bottom:0}
+.insight-evidence-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:6px}
+.insight-evidence-text{font-size:12px;color:var(--black);font-weight:300}
+.insight-recs{margin-top:12px}
+.insight-rec{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 14px;
+  background:var(--off-white);border-radius:var(--radius);margin-bottom:6px;
+  font-size:12px;line-height:1.55;font-weight:300;
+}
+.insight-rec:last-child{margin-bottom:0}
+.insight-rec-num{
+  width:22px;height:22px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:white;
+}
+.insight-summary-bar{
+  display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;
+}
+.insight-summary-chip{
+  display:flex;align-items:center;gap:6px;padding:8px 14px;
+  border-radius:20px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);background:var(--white);
+}
+.insight-gap-row{
+  display:flex;align-items:center;gap:10px;padding:8px 0;
+  border-bottom:1px solid var(--off-white);font-size:12px;
+}
+.insight-gap-row:last-child{border-bottom:none}
+
+/* ─── Import panel ─── */
+.import-panel{
+  background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:1.6rem;margin-bottom:16px;
+}
+.import-panel h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.import-panel p{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.import-textarea{
+  width:100%;min-height:100px;padding:12px 14px;
+  border:1px dashed var(--mid);border-radius:var(--radius);
+  font-family:monospace;font-size:12px;background:var(--off-white);
+  color:var(--black);resize:vertical;outline:none;transition:border-color 0.15s;
+}
+.import-textarea:focus{border-color:var(--accent);border-style:solid}
+.import-textarea::placeholder{color:var(--mid)}
+.import-actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+.import-btn{
+  padding:8px 18px;border-radius:var(--radius);border:1px solid var(--accent);
+  background:var(--accent);color:white;font-family:var(--font);font-size:13px;
+  font-weight:600;cursor:pointer;transition:all 0.15s;
+}
+.import-btn:hover{background:var(--accent-dark)}
+.import-btn:disabled{opacity:0.4;cursor:not-allowed}
+.import-msg{font-size:12px;font-weight:500}
+.import-msg.ok{color:var(--accent-dark)}
+.import-msg.err{color:var(--danger)}
+.import-toggle{
+  padding:8px 16px;border-radius:var(--radius);border:1px solid var(--border);
+  background:var(--white);color:var(--black);font-family:var(--font);font-size:13px;
+  font-weight:600;cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;
+}
+.import-toggle:hover{background:var(--off-white)}
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:14px">
+    <img src="data:image/png;base64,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" alt="Acrylicize" style="height:18px;width:auto;display:block;opacity:0.9">
+    <div>
+      <div class="topbar-title">Physical Culture Index</div>
+      <div class="topbar-sub">Results Dashboard</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill pill-emp">Employee</span>
+    <span class="pill pill-lead">Leadership</span>
+    <span class="pill pill-des">Design Team</span>
+    <span class="pill pill-audit">Audit</span>
+  </div>
+</div>
+
+<div class="shell" id="app"></div>
+
+<script>
+
+const STORE_KEY = "pci_beta_v1";
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)||'[]') }catch(e){return[]} }
+
+/* ─── Dimension config (matches the questionnaires) ─── */
+const DIMS = ['inspiration','movement','engagement','clarity','core'];
+const DIM_LABELS = {inspiration:'Inspiration',movement:'Movement',engagement:'Engagement',clarity:'Clarity',core:'Core Expertise'};
+
+const EMPLOYEE_QS = [
+  {id:"eq1",cat:"Culture & identity",text:"When I walk through this space, it feels like us.",dim:"core"},
+  {id:"eq2",cat:"Culture & identity",text:"You can sense what our organisation stands for just by being in the building.",dim:"core"},
+  {id:"eq3",cat:"Culture & identity",text:"A first-time visitor would get a feel for who we are without any additional context.",dim:"core"},
+  {id:"eq4",cat:"Inspiration",text:"There are moments in our space that genuinely stop me in my tracks.",dim:"inspiration"},
+  {id:"eq5",cat:"Inspiration",text:"The art and visuals here feel like they truly belong.",dim:"inspiration"},
+  {id:"eq6",cat:"Inspiration",text:"Our space reflects the kind of work we do and why it matters.",dim:"inspiration"},
+  {id:"eq7",cat:"Movement",text:"I can find my way around easily.",dim:"movement"},
+  {id:"eq8",cat:"Movement",text:"Moving through our building feels considered and like it's part of the overall experience.",dim:"movement"},
+  {id:"eq9",cat:"Movement",text:"There are spaces I'd be excited to show someone if I was giving them a tour.",dim:"movement"},
+  {id:"eq10",cat:"Engagement",text:"Our space makes connection and collaboration easy.",dim:"engagement"},
+  {id:"eq11",cat:"Engagement",text:"Things happen here — events, exhibitions, shows — that make our space feel truly alive.",dim:"engagement"},
+  {id:"eq12",cat:"Engagement",text:"I can see myself and my colleagues reflected in our space.",dim:"engagement"},
+  {id:"eq13",cat:"Clarity",text:"Our space makes it clear what we're about, without needing to explain it.",dim:"clarity"},
+  {id:"eq14",cat:"Clarity",text:"Our milestones and achievements are a tangible part of our environment.",dim:"clarity"},
+  {id:"eq15",cat:"Clarity",text:"The way our space is designed encourages people to work the way we want to.",dim:"clarity"},
+];
+
+const AUDIT_ITEMS = {
+  inspiration:[
+    {id:"feat_art",label:"Bespoke feature art"},
+    {id:"env_graphic",label:"Environmental graphic design"},
+    {id:"art_consult",label:"Art consultancy"}
+  ],
+  movement:[
+    {id:"accessibility",label:"Accessibility"},
+    {id:"specialty_sign",label:"Specialty signage"},
+    {id:"user_journey",label:"The user journey"}
+  ],
+  engagement:[
+    {id:"creative_prog",label:"Creative programming"},
+    {id:"comms",label:"Communications"},
+    {id:"gifts_apparel",label:"Gifts and apparel"}
+  ],
+  clarity:[
+    {id:"placemaking",label:"Placemaking strategy"},
+    {id:"exp_guidelines",label:"Experience guidelines"},
+    {id:"change_mgmt",label:"Change management"}
+  ],
+  core:[
+    {id:"artwork_graphics",label:"Artwork and graphics"},
+    {id:"sign_wayfind",label:"Signage and wayfinding"},
+    {id:"activations",label:"Engagement"},
+    {id:"strategy_guide",label:"Strategy and guidelines"}
+  ]
+};
+
+const LEADERSHIP_QS = [
+  {id:"lq1",cat:"Leadership intent",text:"What three things should your space say about your culture?"},
+  {id:"lq2",cat:"Leadership intent",text:"What do you want people to feel in the first 30 seconds of arriving at your offices?"},
+  {id:"lq3",cat:"Leadership intent",text:"In three to five years, how would you know the space is working? What would be different?"},
+];
+
+const DESIGN_QS = [
+  {id:"dq1",cat:"Design delivery",text:"Was there a defined cultural strategy that guided the workplace design from the very beginning?"},
+  {id:"dq2",cat:"Design delivery",text:"How were the people who use this space involved in shaping its design?"},
+];
+
+const OPEN_EMP_QS = [
+  {id:"eq16",text:"What's the one space or feature you'd remember most if you left tomorrow?"},
+  {id:"eq17",text:"What's missing? What would make this space feel more welcoming, exciting, or unique?"},
+  {id:"eq18",text:"When someone walks into your space for the first time, what should they feel?"},
+];
+
+
+/* ─── Demo data ─── */
+function generateDemoData(){
+  const data = [];
+  // 8 employee responses
+  for(let i=0;i<8;i++){
+    const a={};
+    EMPLOYEE_QS.forEach(q=>{ a[q.id]=Math.floor(Math.random()*3)+3; }); // 3-5 scores
+    a['eq16']=['The living wall in reception','The mural on floor 3','The rooftop terrace','The staircase installation','The library corner','The welcome screen','The breakout pods','The atrium'][i];
+    a['eq17']=['More greenery on the upper floors','A quiet reflection space','Better lighting in the basement','Music in the communal areas','Rotating art exhibitions','A maker space or workshop','More colour — it feels too neutral','Better signage to meeting rooms'][i];
+    a['eq18']=['Wow, these people care','Energy and creativity','Welcome and curious','Inspired','Professional but warm','Like they\'ve arrived somewhere special','That this company values its people','A sense of ambition'][i];
+    data.push({group:'employee',ts:Date.now()-Math.random()*86400000*7,answers:a});
+  }
+  // 2 leadership
+  for(let i=0;i<2;i++){
+    const a={};
+    a['lq1']=['Innovation, warmth, ambition','Craft, collaboration, openness'][i];
+    a['lq2']=['A sense of arrival — that this is a place where important things happen','Welcome, energised, and curious about what we do'][i];
+    a['lq3']=['Higher retention, clients commenting on the space, people choosing office over home','People would choose to come in more. The space would be a recruitment tool.'][i];
+    data.push({group:'leadership',ts:Date.now()-Math.random()*86400000*3,answers:a});
+  }
+  // 1 design team
+  const da={};
+  da['dq1']='Yes — we developed a cultural brief with the leadership team that identified three narrative pillars: craft, connection, and ambition. These guided every design decision.';
+  da['dq2']='We ran workshops with employees from every department and conducted observational studies of how people actually use the space day-to-day.';
+  data.push({group:'design',ts:Date.now()-86400000*2,answers:da});
+  // 1 audit
+  const scores={};
+  Object.values(AUDIT_ITEMS).flat().forEach(it=>{ scores[it.id]=Math.floor(Math.random()*3)+2; }); // 2-4
+  data.push({group:'audit',ts:Date.now()-86400000,scores:scores});
+  localStorage.setItem(STORE_KEY,JSON.stringify(data));
+}
+
+
+/* ─── Calculations ─── */
+function calcEmployeeDimScores(entries){
+  const empEntries = entries.filter(e=>e.group==='employee');
+  if(!empEntries.length) return null;
+  const result = {};
+  DIMS.forEach(dim=>{
+    const qs = EMPLOYEE_QS.filter(q=>q.dim===dim);
+    let sum=0,count=0;
+    empEntries.forEach(e=>{
+      qs.forEach(q=>{
+        if(e.answers[q.id]){ sum+=e.answers[q.id]; count++; }
+      });
+    });
+    result[dim] = count ? sum/count : 0;
+  });
+  return result;
+}
+
+function calcAuditDimScores(entries){
+  const auditEntry = entries.filter(e=>e.group==='audit').pop();
+  if(!auditEntry) return null;
+  const result = {};
+  DIMS.forEach(dim=>{
+    const items = AUDIT_ITEMS[dim];
+    let sum=0,count=0;
+    items.forEach(it=>{
+      if(auditEntry.scores[it.id]!==undefined){ sum+=auditEntry.scores[it.id]; count++; }
+    });
+    result[dim] = count ? sum/count : 0;
+  });
+  return result;
+}
+
+function calcEmpPerQuestion(entries){
+  const empEntries = entries.filter(e=>e.group==='employee');
+  if(!empEntries.length) return null;
+  return EMPLOYEE_QS.map(q=>{
+    let sum=0,count=0;
+    empEntries.forEach(e=>{ if(e.answers[q.id]){sum+=e.answers[q.id];count++;} });
+    return {...q, avg: count?sum/count:0, count};
+  });
+}
+
+function calcCompositeScore(empDims, auditDims){
+  let vals = [];
+  if(empDims) vals.push(...Object.values(empDims));
+  if(auditDims) vals.push(...Object.values(auditDims));
+  if(!vals.length) return 0;
+  return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+
+/* ─── LEED-style tier system ─── */
+const TIERS = [
+  {id:'iconic',   label:'PC Iconic',      min:4.65, floor:3.0, color:'#8B5CF6', bg:'#F3EEFF', icon:'◆◆◆◆◆'},
+  {id:'exemplary', label:'PC Exemplary',   min:4.0,  floor:2.5, color:'#0F6E56', bg:'#E1F5EE', icon:'◆◆◆◆'},
+  {id:'established',label:'PC Established',min:3.25, floor:2.0, color:'#1D9E75', bg:'#E1F5EE', icon:'◆◆◆'},
+  {id:'active',    label:'PC Active',      min:2.5,  floor:1.5, color:'#BA7517', bg:'#FAEEDA', icon:'◆◆'},
+  {id:'aware',     label:'PC Aware',       min:1.5,  floor:0,   color:'#8A887F', bg:'#F2F0EB', icon:'◆'},
+  {id:'unrated',   label:'Not yet rated',  min:0,    floor:0,   color:'#C8C5BC', bg:'#F2F0EB', icon:'—'},
+];
+const EXCELLENCE_THRESHOLD = 4.0;
+
+function calcBlendedDimScores(empDims, auditDims){
+  // Blend employee + audit per dimension, skipping unscored
+  const result = {};
+  DIMS.forEach(dim=>{
+    const vals = [];
+    if(empDims && empDims[dim] > 0) vals.push(empDims[dim]);
+    if(auditDims && auditDims[dim] > 0) vals.push(auditDims[dim]);
+    if(vals.length) result[dim] = vals.reduce((a,b)=>a+b,0)/vals.length;
+    // else: dimension unscored, omit from result
+  });
+  return result;
+}
+
+function determineTier(blendedDims){
+  const scored = Object.values(blendedDims);
+  if(!scored.length) return TIERS[TIERS.length-1]; // unrated
+  const avg = scored.reduce((a,b)=>a+b,0)/scored.length;
+  const minDim = Math.min(...scored);
+  // Find highest tier where score meets minimum AND all dims meet floor
+  for(const tier of TIERS){
+    if(tier.id==='unrated') continue;
+    if(avg >= tier.min && minDim >= tier.floor) return {...tier, score:avg, earnedScore:avg};
+  }
+  return {...TIERS[TIERS.length-2], score:avg}; // aware
+}
+
+function findBlockers(blendedDims, currentTier){
+  // Find the next tier up and which dimensions block it
+  const currentIdx = TIERS.findIndex(t=>t.id===currentTier.id);
+  if(currentIdx <= 0) return null; // already at top or unrated
+  const nextTier = TIERS[currentIdx - 1];
+  const scored = Object.entries(blendedDims);
+  const avg = scored.reduce((a,[,v])=>a+v,0)/scored.length;
+  const blockers = [];
+  scored.forEach(([dim,val])=>{
+    if(val < nextTier.floor){
+      blockers.push({dim, current:val, needed:nextTier.floor, gap:nextTier.floor-val});
+    }
+  });
+  const scoreShort = nextTier.min - avg;
+  return {nextTier, blockers, scoreShort: scoreShort > 0 ? scoreShort : 0, currentAvg:avg};
+}
+
+function getExcellenceBadges(blendedDims){
+  return Object.entries(blendedDims)
+    .filter(([,val])=>val >= EXCELLENCE_THRESHOLD)
+    .map(([dim,val])=>({dim, score:val}));
+}
+
+/* ─── Insights & recommendations engine ─── */
+const DIM_RECS = {
+  inspiration:{
+    icon:'💡',
+    lowTitle:'Inspiration is falling flat',
+    medTitle:'Inspiration has pockets of strength',
+    highTitle:'Inspiration needs fine-tuning',
+    strengthTitle:'Inspiration is a standout strength',
+    lowBody:'The space lacks original artwork, visual storytelling, or any creative vision that connects to the organisation\'s identity. Visitors and employees experience a generic environment that could belong to anyone.',
+    medBody:'There are some creative elements present, but they lack coherence or feel disconnected from the organisation\'s story. The space has potential but isn\'t yet delivering a distinctive cultural narrative.',
+    highBody:'Inspiration is largely working — the space has creative content that connects to the organisation. A few targeted improvements could elevate it further.',
+    strengthBody:'The space genuinely inspires. Artwork and visual storytelling feel site-specific and culturally rooted, creating memorable moments throughout.',
+    recs:[
+      {threshold:0, text:'Commission bespoke artwork that directly reflects the organisation\'s values, history, or purpose — not generic decorative pieces.'},
+      {threshold:0, text:'Develop an environmental graphics strategy that uses typography, murals, and data visualisation to tell the organisation\'s story at scale throughout the space.'},
+      {threshold:2, text:'Establish a curatorial programme — partner with an art consultant to build a rotating collection that brings diverse perspectives into the space.'},
+      {threshold:3, text:'Create signature "stop you in your tracks" moments — one or two large-scale installations at key journey points that become landmarks people remember.'},
+      {threshold:3.5, text:'Introduce seasonal or rotating creative interventions to keep the visual landscape evolving and prevent cultural stagnation.'},
+    ],
+    empFlags:[
+      {id:'eq4',below:3,text:'Employees report nothing in the space stops them in their tracks — there are no memorable visual moments.'},
+      {id:'eq5',below:3,text:'Art and visuals feel disconnected — employees don\'t see a relationship between the creative content and the organisation.'},
+      {id:'eq6',below:3,text:'The space doesn\'t reflect the kind of work the organisation does or why it matters.'},
+    ],
+    auditFlags:[
+      {id:'feat_art',below:3,text:'Audit found no bespoke feature artwork — everything present is generic or off-the-shelf.'},
+      {id:'env_graphic',below:3,text:'Environmental graphic design is absent or feels like standard wallpaper rather than storytelling.'},
+      {id:'art_consult',below:3,text:'No evidence of a curatorial approach — art selections feel ad hoc.'},
+    ]
+  },
+  movement:{
+    icon:'🧭',
+    lowTitle:'Navigation and wayfinding are failing',
+    medTitle:'Movement works functionally but lacks experience',
+    highTitle:'Movement is solid with room to elevate',
+    strengthTitle:'Movement and wayfinding excel',
+    lowBody:'People struggle to navigate the space. Wayfinding is inconsistent, accessibility needs aren\'t met, and the journey from entrance to destination is purely functional with no intentional moments.',
+    medBody:'Basic navigation works, but the journey through the space is unremarkable. Signage is functional but generic, and the experience doesn\'t feel designed.',
+    highBody:'Wayfinding is clear and the journey has some intentional moments. A few enhancements could make moving through the space a genuinely designed experience.',
+    strengthBody:'The building tells a spatial story. Navigation is effortless, accessible, and the journey from arrival to destination has been thoughtfully crafted.',
+    recs:[
+      {threshold:0, text:'Conduct an accessibility audit — ensure wayfinding works for people with different mobility needs, visual abilities, and cognitive styles. Multi-sensory cues (tactile, audible) are essential.'},
+      {threshold:0, text:'Map the complete user journey from street to desk and identify dead spots where the experience collapses — these are often transitions between floors, lobbies, or lift areas.'},
+      {threshold:2, text:'Replace off-the-shelf signage with custom wayfinding that extends the brand — signage should contribute to identity, not just serve a function.'},
+      {threshold:3, text:'Design intentional "arrival moments" — the first 30 seconds should set a tone. Consider materiality, lighting, sound, and scale at entry points.'},
+      {threshold:3.5, text:'Create discovery moments along secondary routes — art, unexpected views, or interactive features that reward exploration.'},
+    ],
+    empFlags:[
+      {id:'eq7',below:3,text:'Employees report difficulty finding their way around the building.'},
+      {id:'eq8',below:3,text:'The journey through the building doesn\'t feel considered or designed — it\'s purely functional.'},
+      {id:'eq9',below:3,text:'There are no spaces employees would be excited to show visitors on a tour.'},
+    ],
+    auditFlags:[
+      {id:'accessibility',below:3,text:'Accessibility scored low — wayfinding doesn\'t accommodate diverse user needs.'},
+      {id:'specialty_sign',below:3,text:'Signage is basic and off-the-shelf with no connection to the broader design language.'},
+      {id:'user_journey',below:3,text:'The user journey lacks a narrative arc — movement is purely functional.'},
+    ]
+  },
+  engagement:{
+    icon:'⚡',
+    lowTitle:'The space feels static and lifeless',
+    medTitle:'Engagement happens but lacks consistency',
+    highTitle:'Engagement is building momentum',
+    strengthTitle:'The space buzzes with cultural energy',
+    lowBody:'There\'s no evidence of creative programming, cultural events, or mechanisms that keep the space alive. It\'s a container for work, nothing more.',
+    medBody:'Some events or activations happen, but they\'re ad hoc and uninspired. Communications exist but feel like afterthoughts rather than part of a living culture.',
+    highBody:'The space has active programming and a communications rhythm. Strengthening the strategy behind these could make the culture feel truly alive.',
+    strengthBody:'The space is alive with activity — events, exhibitions, and creative programming make it a destination, not just a workplace.',
+    recs:[
+      {threshold:0, text:'Launch a monthly creative programme — talks, workshops, exhibitions, or maker sessions. Start small, be consistent, and let it grow organically.'},
+      {threshold:0, text:'Create visible communications touchpoints — digital screens, notice boards, or physical displays that celebrate achievements, milestones, and culture in real time.'},
+      {threshold:2, text:'Develop branded merchandise or welcome kits that extend the culture beyond the building — objects people are proud to take home.'},
+      {threshold:3, text:'Establish an artist residency or creative partnership programme that brings outside perspectives into the workspace on a regular basis.'},
+      {threshold:3.5, text:'Create participatory experiences — interactive installations, feedback walls, or collaborative art projects that give employees agency in shaping the space.'},
+    ],
+    empFlags:[
+      {id:'eq10',below:3,text:'Employees don\'t feel the space supports connection and collaboration well.'},
+      {id:'eq11',below:3,text:'Nothing happens in the space — no events, exhibitions, or cultural programming that brings it to life.'},
+      {id:'eq12',below:3,text:'Employees don\'t see themselves or their colleagues reflected in the environment.'},
+    ],
+    auditFlags:[
+      {id:'creative_prog',below:3,text:'No evidence of creative programming — the space lacks events, exhibitions, or cultural activations.'},
+      {id:'comms',below:3,text:'Physical communications are absent — the space doesn\'t celebrate or share the organisation\'s story.'},
+      {id:'gifts_apparel',below:3,text:'No branded merchandise or cultural artefacts extend the experience beyond the building.'},
+    ]
+  },
+  clarity:{
+    icon:'🔍',
+    lowTitle:'There\'s no strategy behind the space',
+    medTitle:'Strategic intent exists but isn\'t fully realised',
+    highTitle:'Strategy is largely delivered',
+    strengthTitle:'The space is strategically coherent',
+    lowBody:'The workplace lacks a placemaking strategy — there\'s no brief, no cultural narrative, and no consistency across zones or floors. Design decisions appear arbitrary.',
+    medBody:'Some strategic thinking shaped the space, but it hasn\'t been carried through consistently. Quality varies between areas and there\'s no mechanism for the culture to evolve.',
+    highBody:'A clear strategy underpins most of the space. Achieving full consistency and building in change management would complete the picture.',
+    strengthBody:'Every design decision traces back to a clear cultural strategy. The experience is consistent, intentional, and built to evolve.',
+    recs:[
+      {threshold:0, text:'Develop a written placemaking strategy — articulate the cultural narrative, design principles, and experience goals that should guide every decision in the space.'},
+      {threshold:0, text:'Audit consistency across floors and zones — identify where quality or intentionality drops off and create a remediation plan.'},
+      {threshold:2, text:'Create experience guidelines — a reference document that defines the standards for every touchpoint, ensuring consistency across locations and over time.'},
+      {threshold:3, text:'Establish a change management framework — assign stewardship, set review cycles, and create mechanisms for the space to evolve without losing coherence.'},
+      {threshold:3.5, text:'Formalise a cross-location strategy if applicable — ensure the cultural experience translates consistently across all sites.'},
+    ],
+    empFlags:[
+      {id:'eq13',below:3,text:'Employees feel the space doesn\'t clearly communicate what the organisation is about.'},
+      {id:'eq14',below:3,text:'Milestones and achievements aren\'t visible in the environment — history and progress feel absent.'},
+      {id:'eq15',below:3,text:'The design doesn\'t encourage the working patterns the organisation wants.'},
+    ],
+    auditFlags:[
+      {id:'placemaking',below:3,text:'No evidence of a placemaking strategy — design decisions appear unguided.'},
+      {id:'exp_guidelines',below:3,text:'Huge variation in quality and experience across the space — no consistency.'},
+      {id:'change_mgmt',below:3,text:'The space is stale — no stewardship model or mechanism for cultural evolution.'},
+    ]
+  },
+  core:{
+    icon:'🏛️',
+    lowTitle:'The four delivery mechanisms aren\'t working',
+    medTitle:'Some delivery mechanisms are stronger than others',
+    highTitle:'Core delivery is solid with gaps to close',
+    strengthTitle:'All four delivery mechanisms work in harmony',
+    lowBody:'Artwork, signage, activations, and strategy are either absent or disconnected. There\'s no coherent cultural story being told through the space\'s physical elements.',
+    medBody:'Some mechanisms are performing — perhaps artwork is strong but signage is weak, or activations exist but lack strategic grounding. The pieces haven\'t come together yet.',
+    highBody:'Most delivery mechanisms are working well. Bringing the weaker elements up to the standard of the strongest would create real coherence.',
+    strengthBody:'Artwork, signage, activations, and strategy operate as an integrated system — each reinforces the others to tell a unified cultural story.',
+    recs:[
+      {threshold:0, text:'Map all four delivery mechanisms (artwork, signage, activations, strategy) and score each independently — understand where the biggest gaps are before investing.'},
+      {threshold:0, text:'Create a unified creative brief that ties all four mechanisms to the same cultural narrative — they should reinforce each other, not operate in silos.'},
+      {threshold:2, text:'Identify the strongest mechanism and use it as the benchmark — reverse-engineer why it works and apply the same rigour to the others.'},
+      {threshold:3, text:'Introduce interactive or experiential elements to complement the static ones — activations bring the cultural story to life in a way art and signage alone cannot.'},
+      {threshold:3.5, text:'Commission a holistic review of how all four mechanisms work together spatially — ensure the narrative builds coherently as people move through the space.'},
+    ],
+    empFlags:[
+      {id:'eq1',below:3,text:'Employees don\'t feel the space represents who they are as an organisation.'},
+      {id:'eq2',below:3,text:'The organisation\'s values aren\'t visible — you can\'t sense what they stand for from the environment.'},
+      {id:'eq3',below:3,text:'A first-time visitor wouldn\'t understand the organisation from the space alone.'},
+    ],
+    auditFlags:[
+      {id:'artwork_graphics',below:3,text:'Artwork and graphics are generic — no coherent visual narrative.'},
+      {id:'sign_wayfind',below:3,text:'Signage is functional but contributes nothing to spatial identity.'},
+      {id:'activations',below:3,text:'The space is entirely static — no interactive or participatory elements.'},
+      {id:'strategy_guide',below:3,text:'No unifying strategy visible across locations or zones.'},
+    ]
+  }
+};
+
+function generateInsights(blendedDims, empDims, auditDims, empPerQ, entries){
+  const insights = [];
+  const auditEntry = entries.filter(e=>e.group==='audit').pop();
+  const empEntries = entries.filter(e=>e.group==='employee');
+
+  Object.entries(blendedDims).forEach(([dim,score])=>{
+    const rec = DIM_RECS[dim];
+    if(!rec) return;
+
+    // Determine severity
+    let severity, title, body;
+    if(score >= EXCELLENCE_THRESHOLD){
+      severity='strength'; title=rec.strengthTitle; body=rec.strengthBody;
+    } else if(score >= 3.0){
+      severity='low'; title=rec.highTitle; body=rec.highBody;
+    } else if(score >= 2.0){
+      severity='med'; title=rec.medTitle; body=rec.medBody;
+    } else {
+      severity='high'; title=rec.lowTitle; body=rec.lowBody;
+    }
+
+    // Gather evidence from employee questions
+    const empEvidence = [];
+    if(empPerQ && empEntries.length){
+      rec.empFlags.forEach(f=>{
+        const q = empPerQ.find(q=>q.id===f.id);
+        if(q && q.avg < f.below) empEvidence.push({text:f.text, score:q.avg});
+      });
+    }
+
+    // Gather evidence from audit
+    const auditEvidence = [];
+    if(auditEntry){
+      rec.auditFlags.forEach(f=>{
+        const sc = auditEntry.scores[f.id];
+        if(sc!==undefined && sc < f.below) auditEvidence.push({text:f.text, score:sc});
+      });
+    }
+
+    // Perception gap
+    let gapNote = null;
+    if(empDims && auditDims && empDims[dim] && auditDims[dim]){
+      const gap = auditDims[dim] - empDims[dim];
+      if(Math.abs(gap) > 0.5){
+        gapNote = gap > 0
+          ? `The audit scored ${DIM_LABELS[dim]} ${gap.toFixed(1)} points higher than employees perceive — the physical elements may be present but aren't resonating with users.`
+          : `Employees rate ${DIM_LABELS[dim]} ${Math.abs(gap).toFixed(1)} points higher than the audit found — perception outpaces the physical reality, which may not sustain over time.`;
+      }
+    }
+
+    // Filter recommendations by threshold
+    const applicableRecs = rec.recs.filter(r=>score <= (r.threshold + 2)).slice(0,3);
+
+    insights.push({
+      dim, score, severity, title, body, icon:rec.icon,
+      empEvidence, auditEvidence, gapNote, recs:applicableRecs
+    });
+  });
+
+  // Sort: high severity first, then med, then low, then strength
+  const order = {high:0,med:1,low:2,strength:3};
+  insights.sort((a,b)=>order[a.severity]-order[b.severity]);
+  return insights;
+}
+
+
+/* ─── Import state ─── */
+let showImportPanel = false;
+let importMsg = '';
+let importMsgType = '';
+
+function buildImportPanel(){
+  return `<div class="import-panel">
+    <h3>Import questionnaire responses</h3>
+    <p>Paste the JSON exported from any PCI questionnaire below. Each paste adds new responses — duplicates are skipped automatically.</p>
+    <textarea class="import-textarea" id="importArea" placeholder='Paste JSON here — e.g. [{"group":"employee","ts":1713100000000,"answers":{...}}]'></textarea>
+    <div class="import-actions">
+      <button class="import-btn" onclick="importJSON()">Import</button>
+      ${importMsg ? `<span class="import-msg ${importMsgType}">${importMsg}</span>` : ''}
+    </div>
+  </div>`;
+}
+
+function importJSON(){
+  const el = document.getElementById('importArea');
+  if(!el) return;
+  const raw = el.value.trim();
+  if(!raw){ importMsg='Paste some JSON first.'; importMsgType='err'; render(); return; }
+  let incoming;
+  try{ incoming = JSON.parse(raw); }catch(e){ importMsg='Invalid JSON — check the format and try again.'; importMsgType='err'; render(); return; }
+  // Accept single object or array
+  if(!Array.isArray(incoming)) incoming = [incoming];
+  // Validate structure
+  const valid = incoming.filter(e => e.group && e.ts && (e.answers || e.scores));
+  if(!valid.length){ importMsg='No valid PCI entries found in the pasted data.'; importMsgType='err'; render(); return; }
+  // Merge, dedup by group+ts
+  const existing = loadAll();
+  const existingKeys = new Set(existing.map(e=>e.group+'_'+e.ts));
+  let added = 0;
+  valid.forEach(e=>{
+    const key = e.group+'_'+e.ts;
+    if(!existingKeys.has(key)){ existing.push(e); existingKeys.add(key); added++; }
+  });
+  localStorage.setItem(STORE_KEY, JSON.stringify(existing));
+  importMsg = added ? `Imported ${added} new response${added!==1?'s':''}.` : 'All entries already exist — nothing new to add.';
+  importMsgType = added ? 'ok' : 'err';
+  render();
+}
+
+
+/* ─── Render ─── */
+let activeTab = 'overview';
+
+function render(){
+  const entries = loadAll();
+  const empEntries = entries.filter(e=>e.group==='employee');
+  const leadEntries = entries.filter(e=>e.group==='leadership');
+  const desEntries = entries.filter(e=>e.group==='design');
+  const auditEntries = entries.filter(e=>e.group==='audit');
+  const totalResponses = entries.length;
+
+  const empDims = calcEmployeeDimScores(entries);
+  const auditDims = calcAuditDimScores(entries);
+  const composite = calcCompositeScore(empDims, auditDims);
+  const empPerQ = calcEmpPerQuestion(entries);
+  const blendedDims = calcBlendedDimScores(empDims, auditDims);
+  const tier = determineTier(blendedDims);
+  const blockerInfo = findBlockers(blendedDims, tier);
+  const excBadges = getExcellenceBadges(blendedDims);
+
+  const app = document.getElementById('app');
+
+  if(!totalResponses){
+    app.innerHTML = `
+      <div class="empty" style="padding:5rem 1rem">
+        <div class="empty-icon">◇</div>
+        <h3>No responses yet</h3>
+        <p>Responses from the Employee, Leadership, Design Team, and Audit questionnaires will appear here once submitted.</p>
+        <br>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button class="import-btn" onclick="showImportPanel=true;render();">Import responses</button>
+          <button class="demo-btn" onclick="generateDemoData();render();">Load demo data</button>
+        </div>
+      </div>
+      ${showImportPanel ? buildImportPanel() : ''}`;
+    return;
+  }
+
+  // Composite ring
+  const circumference = 2 * Math.PI * 56;
+  const offset = circumference - (composite/5) * circumference;
+
+  let html = '';
+
+  // Import panel (collapsible)
+  html += `<div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;justify-content:flex-end">
+    <button class="import-toggle" onclick="showImportPanel=!showImportPanel;render();">${showImportPanel?'▾ Hide':'▸ Import'} responses</button>
+    <button class="clear-btn" onclick="if(confirm('Clear all response data?')){localStorage.removeItem('${STORE_KEY}');render();}">Clear all data</button>
+  </div>`;
+  if(showImportPanel) html += buildImportPanel();
+
+  // Tabs
+  html += `<div class="tabs">
+    <button class="tab ${activeTab==='overview'?'active':''}" onclick="activeTab='overview';render()">Overview</button>
+    <button class="tab ${activeTab==='infographic'?'active':''}" onclick="activeTab='infographic';render()">Infographic</button>
+    <button class="tab ${activeTab==='insights'?'active':''}" onclick="activeTab='insights';render()">Insights</button>
+    <button class="tab ${activeTab==='employee'?'active':''}" onclick="activeTab='employee';render()">Employee Detail</button>
+    <button class="tab ${activeTab==='audit'?'active':''}" onclick="activeTab='audit';render()">Audit Detail</button>
+    <button class="tab ${activeTab==='qualitative'?'active':''}" onclick="activeTab='qualitative';render()">Qualitative</button>
+    <button class="tab ${activeTab==='responses'?'active':''}" onclick="activeTab='responses';render()">All Responses</button>
+  </div>`;
+
+  if(activeTab==='overview'){
+    // Hero card with tier
+    const circumference = 2 * Math.PI * 56;
+    const offset = circumference - (composite/5) * circumference;
+    const pctScore = Math.round(composite/5*100);
+
+    html += `<div class="card hero-card" style="margin-bottom:16px">
+      <div class="hero-ring">
+        <svg viewBox="0 0 128 128">
+          <circle class="hero-ring-bg" cx="64" cy="64" r="56"/>
+          <circle class="hero-ring-fg" cx="64" cy="64" r="56"
+            stroke-dasharray="${circumference}"
+            stroke-dashoffset="${offset}"
+            style="stroke:${tier.color}"/>
+        </svg>
+        <div class="hero-score">
+          <div class="hero-score-num">${composite.toFixed(1)}</div>
+          <div class="hero-score-of">out of 5</div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="tier-badge" style="background:${tier.bg};color:${tier.color};margin-bottom:10px">
+          <span class="tier-icons">${tier.icon}</span> ${tier.label}
+        </div>
+        <p style="color:rgba(255,255,255,0.5);font-size:13px;line-height:1.6;max-width:440px">
+          Blended score across ${Object.keys(blendedDims).length} assessed dimension${Object.keys(blendedDims).length!==1?'s':''}. 
+          ${tier.id==='unrated'?'Submit questionnaire data to receive a rating.':
+            tier.id==='iconic'?'This space exemplifies world-class physical culture across every dimension.':
+            tier.id==='exemplary'?'Outstanding delivery of physical culture with strength across all dimensions.':
+            tier.id==='established'?'A solid foundation of physical culture with clear evidence of intentional design.':
+            tier.id==='active'?'Physical culture is present and developing — there are clear areas to build on.':
+            'Early signs of physical culture. The foundations are here to build something meaningful.'}
+        </p>
+      </div>
+    </div>`;
+
+    // Excellence badges (if any)
+    if(excBadges.length){
+      html += `<div class="card" style="margin-bottom:16px;padding:1.2rem 1.6rem">
+        <div class="card-label" style="margin-bottom:8px">Dimension excellence</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Awarded independently to any dimension scoring ${EXCELLENCE_THRESHOLD}.0+ — regardless of overall tier.</p>
+        <div class="exc-badges">
+          ${excBadges.map(b=>`<div class="exc-badge"><span class="exc-badge-star">★</span> ${DIM_LABELS[b.dim]} Excellence <span style="font-weight:300;color:#7C3AED">${b.score.toFixed(1)}</span></div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    // Blocker / upgrade path
+    if(blockerInfo && tier.id!=='iconic'){
+      const {nextTier, blockers, scoreShort} = blockerInfo;
+      html += `<div class="blocker-card">
+        <h4>Path to ${nextTier.label}</h4>`;
+      if(scoreShort > 0){
+        html += `<p>Overall score needs to increase by ${scoreShort.toFixed(1)} points to reach the ${nextTier.label} threshold of ${nextTier.min.toFixed(1)}.</p>`;
+      }
+      if(blockers.length){
+        html += `<p>${blockers.length===1?'One dimension is':'Some dimensions are'} below the ${nextTier.label} floor of ${nextTier.floor.toFixed(1)}:</p>`;
+        blockers.forEach(b=>{
+          html += `<div class="blocker-item">
+            <div class="blocker-dim">${DIM_LABELS[b.dim]}</div>
+            <span class="blocker-current">${b.current.toFixed(1)}</span>
+            <span class="blocker-arrow">→</span>
+            <span class="blocker-needed">${b.needed.toFixed(1)} needed</span>
+            <span style="color:var(--mid);font-size:11px;margin-left:auto">(+${b.gap.toFixed(1)})</span>
+          </div>`;
+        });
+      } else {
+        html += `<p>All dimensions meet the floor — raise the overall average to unlock this tier.</p>`;
+      }
+      html += `</div>`;
+    }
+
+    // Stat cards
+    html += `<div class="stat-grid">
+      <div class="stat-card">
+        <div class="card-label">Total responses</div>
+        <div class="card-value">${totalResponses}</div>
+      </div>
+      <div class="stat-card">
+        <div class="card-label">Employee</div>
+        <div class="card-value" style="color:var(--accent)">${empEntries.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="card-label">Leadership</div>
+        <div class="card-value" style="color:var(--warn)">${leadEntries.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="card-label">Audit</div>
+        <div class="card-value">${auditEntries.length}</div>
+      </div>
+    </div>`;
+
+    // Dimension scores with blended + per-source breakdown
+    html += `<div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-label">Scores by dimension</div></div>`;
+    DIMS.forEach(dim=>{
+      const blended = blendedDims[dim];
+      const eVal = empDims ? empDims[dim] : null;
+      const aVal = auditDims ? auditDims[dim] : null;
+      const hasExc = blended && blended >= EXCELLENCE_THRESHOLD;
+      if(blended === undefined){
+        html += `<div style="margin-bottom:16px">
+          <div style="font-size:12px;font-weight:500;margin-bottom:6px;color:var(--mid)">${DIM_LABELS[dim]} <span style="font-size:11px;font-weight:300">(not assessed)</span></div>
+        </div>`;
+        return;
+      }
+      html += `<div style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="font-size:12px;font-weight:500">${DIM_LABELS[dim]}</span>
+          ${hasExc?'<span style="font-size:10px;color:#7C3AED;font-weight:600;background:#F3EEFF;padding:2px 8px;border-radius:10px">★ Excellence</span>':''}
+        </div>`;
+      // Blended bar
+      html += `<div class="dim-row">
+        <div class="dim-label" style="width:55px;font-size:11px;font-weight:600;color:${tier.color}">Blended</div>
+        <div class="dim-track"><div class="dim-fill" style="width:${(blended/5)*100}%;background:${tier.color}"></div></div>
+        <div class="dim-val">${blended.toFixed(1)}</div>
+      </div>`;
+      if(eVal !== null && eVal > 0){
+        html += `<div class="dim-row">
+          <div class="dim-label" style="width:55px;font-size:11px;color:var(--accent)">Emp</div>
+          <div class="dim-track"><div class="dim-fill dim-fill-emp" style="width:${(eVal/5)*100}%"></div></div>
+          <div class="dim-val">${eVal.toFixed(1)}</div>
+        </div>`;
+      }
+      if(aVal !== null && aVal > 0){
+        html += `<div class="dim-row">
+          <div class="dim-label" style="width:55px;font-size:11px;color:var(--muted)">Audit</div>
+          <div class="dim-track"><div class="dim-fill dim-fill-audit" style="width:${(aVal/5)*100}%"></div></div>
+          <div class="dim-val">${aVal.toFixed(1)}</div>
+        </div>`;
+      }
+      html += `</div>`;
+    });
+    html += `</div>`;
+
+    // Tier ladder
+    const displayTiers = TIERS.filter(t=>t.id!=='unrated');
+    html += `<div class="card" style="margin-bottom:16px">
+      <div class="card-header"><div class="card-label">Rating scale</div></div>
+      <div class="tier-ladder">`;
+    displayTiers.forEach((t,i)=>{
+      const isCurrent = t.id === tier.id;
+      const maxVal = i===0 ? '5.0' : (displayTiers[i-1].min - 0.01).toFixed(2);
+      html += `<div class="tier-rung${isCurrent?' current':''}" style="${isCurrent?`background:${t.bg};border:1px solid ${t.color}20`:''}">
+        <div class="tier-rung-dot" style="background:${t.color}"></div>
+        <div class="tier-rung-label" style="color:${isCurrent?t.color:'var(--muted)'}">${t.label}</div>
+        <div class="tier-rung-range">${t.min.toFixed(1)}–${maxVal}</div>
+        <div class="tier-rung-floor">${t.floor>0?'Floor: '+t.floor.toFixed(1):''}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+
+    // Gap analysis
+    if(empDims && auditDims){
+      html += `<div class="card">
+        <div class="card-header"><div class="card-label">Perception gap — Audit vs Employee</div></div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Positive means the audit scored higher than employees perceive. Negative means employees rate it higher than the audit found.</p>`;
+      DIMS.forEach(dim=>{
+        if(!empDims[dim] || !auditDims[dim]) return;
+        const gap = auditDims[dim] - empDims[dim];
+        const color = gap > 0 ? 'var(--accent)' : gap < -0.5 ? 'var(--danger)' : 'var(--warn)';
+        html += `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:100px;font-size:12px;font-weight:500;text-align:right">${DIM_LABELS[dim]}</div>
+          <div style="flex:1;position:relative;height:20px">
+            <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--border)"></div>
+            <div style="position:absolute;top:3px;height:14px;border-radius:4px;background:${color};
+              ${gap>=0?`left:50%;width:${Math.abs(gap)/5*50}%`:`right:50%;width:${Math.abs(gap)/5*50}%`}"></div>
+          </div>
+          <div style="width:40px;font-size:12px;font-weight:600;color:${color}">${gap>0?'+':''}${gap.toFixed(1)}</div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+  } else if(activeTab==='insights'){
+    const allInsights = generateInsights(blendedDims, empDims, auditDims, empPerQ, entries);
+    if(!allInsights.length){
+      html += `<div class="empty"><div class="empty-icon">◇</div><h3>No data to analyse</h3><p>Submit questionnaire responses to generate insights and recommendations.</p></div>`;
+    } else {
+      // Summary bar
+      const highCount = allInsights.filter(i=>i.severity==='high').length;
+      const medCount = allInsights.filter(i=>i.severity==='med').length;
+      const lowCount = allInsights.filter(i=>i.severity==='low').length;
+      const strCount = allInsights.filter(i=>i.severity==='strength').length;
+
+      html += `<div class="card" style="margin-bottom:16px;padding:1.2rem 1.6rem">
+        <div class="card-label" style="margin-bottom:10px">Diagnostic summary</div>
+        <div class="insight-summary-bar">
+          ${highCount ? `<div class="insight-summary-chip"><div style="width:8px;height:8px;border-radius:50%;background:var(--danger)"></div> ${highCount} critical</div>` : ''}
+          ${medCount ? `<div class="insight-summary-chip"><div style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></div> ${medCount} developing</div>` : ''}
+          ${lowCount ? `<div class="insight-summary-chip"><div style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></div> ${lowCount} fine-tuning</div>` : ''}
+          ${strCount ? `<div class="insight-summary-chip"><div style="width:8px;height:8px;border-radius:50%;background:#8B5CF6"></div> ${strCount} strength${strCount!==1?'s':''}</div>` : ''}
+        </div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.6">
+          ${highCount ? `${highCount} dimension${highCount!==1?'s':''} need${highCount===1?'s':''} urgent attention. ` : ''}
+          ${strCount ? `${strCount} dimension${strCount!==1?'s':''} ${strCount===1?'is':'are'} performing at excellence level — ${strCount===1?'this is':'these are'} genuine strengths to protect and build from. ` : ''}
+          ${!highCount && !medCount ? 'All dimensions are performing well — focus on refinement and consistency.' : ''}
+          Insights are ordered by priority below.
+        </p>
+      </div>`;
+
+      // Individual insight cards
+      allInsights.forEach(ins=>{
+        const sevColors = {high:'var(--danger)',med:'var(--warn)',low:'var(--accent)',strength:'#8B5CF6'};
+        const sevBg = {high:'var(--danger-light)',med:'var(--warn-light)',low:'var(--accent-light)',strength:'#F3EEFF'};
+        const sevLabel = {high:'Critical',med:'Developing',low:'Fine-tuning',strength:'Strength'};
+
+        html += `<div class="insight-card severity-${ins.severity}">
+          <div class="insight-header">
+            <div class="insight-icon ${ins.severity}">${ins.icon}</div>
+            <div>
+              <div class="insight-title">${ins.title}</div>
+              <div class="insight-dim">${DIM_LABELS[ins.dim]} — ${ins.score.toFixed(1)}/5 · <span style="color:${sevColors[ins.severity]};font-weight:600">${sevLabel[ins.severity]}</span></div>
+            </div>
+          </div>
+          <div class="insight-body">${ins.body}</div>`;
+
+        // Evidence
+        const allEvidence = [...ins.empEvidence.map(e=>({...e,source:'Employee'})), ...ins.auditEvidence.map(e=>({...e,source:'Audit'}))];
+        if(allEvidence.length || ins.gapNote){
+          html += `<div class="insight-evidence">
+            <div class="insight-evidence-title">Evidence</div>`;
+          allEvidence.forEach(ev=>{
+            const dotColor = ev.source==='Employee' ? 'var(--accent)' : 'var(--muted)';
+            html += `<div class="insight-evidence-item">
+              <div class="insight-evidence-dot" style="background:${dotColor}"></div>
+              <div class="insight-evidence-text">${ev.text} <span style="color:var(--mid);font-size:11px">(${ev.score.toFixed(1)})</span></div>
+            </div>`;
+          });
+          if(ins.gapNote){
+            html += `<div class="insight-evidence-item" style="margin-top:6px">
+              <div class="insight-evidence-dot" style="background:var(--warn)"></div>
+              <div class="insight-evidence-text" style="color:var(--warn)">${ins.gapNote}</div>
+            </div>`;
+          }
+          html += `</div>`;
+        }
+
+        // Recommendations (skip for strengths unless there are fine-tuning recs)
+        if(ins.recs.length && ins.severity !== 'strength'){
+          html += `<div class="insight-recs">
+            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--mid);margin-bottom:8px">Recommendations</div>`;
+          ins.recs.forEach((r,i)=>{
+            html += `<div class="insight-rec">
+              <div class="insight-rec-num" style="background:${sevColors[ins.severity]}">${i+1}</div>
+              <div>${r.text}</div>
+            </div>`;
+          });
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      });
+    }
+
+  } else if(activeTab==='infographic'){
+    const scoredDims = Object.entries(blendedDims);
+    if(!scoredDims.length){
+      html += `<div class="empty"><div class="empty-icon">◇</div><h3>No data yet</h3><p>Submit questionnaire responses to generate the infographic report.</p></div>`;
+    } else {
+      // ─── Radar chart ───
+      const DIM_ICONS = {inspiration:'💡',movement:'🧭',engagement:'⚡',clarity:'🔍',core:'🏛️'};
+      const DIM_DESCS = {
+        inspiration:'Artworks, storytelling, and creative vision that give the space a soul.',
+        movement:'Wayfinding, accessibility, and the narrative arc of moving through the building.',
+        engagement:'Programming, communications, and artefacts that keep the space alive.',
+        clarity:'Strategic intent, consistency, and built-in mechanisms for evolution.',
+        core:'How artwork, signage, activations, and strategy work together as a whole.'
+      };
+      const n = scoredDims.length;
+      const cx=240, cy=220, maxR=160;
+      const angleStep = (2*Math.PI)/n;
+      const rings = [1,2,3,4,5];
+
+      // Build radar SVG
+      let radarSvg = `<svg viewBox="0 0 480 460" xmlns="http://www.w3.org/2000/svg">`;
+      // Grid rings
+      rings.forEach(r=>{
+        const frac = r/5;
+        const pts = [];
+        for(let i=0;i<n;i++){
+          const angle = -Math.PI/2 + i*angleStep;
+          pts.push(`${cx+Math.cos(angle)*maxR*frac},${cy+Math.sin(angle)*maxR*frac}`);
+        }
+        radarSvg += `<polygon points="${pts.join(' ')}" fill="none" stroke="${r===5?'#C8C5BC':'#E8E6E1'}" stroke-width="${r===5?1.5:0.8}"/>`;
+        // Ring labels
+        if(r%2===1 || r===4){
+          radarSvg += `<text x="${cx+4}" y="${cy-maxR*frac+12}" font-size="9" fill="#C8C5BC" font-family="system-ui">${r}</text>`;
+        }
+      });
+      // Axis lines
+      for(let i=0;i<n;i++){
+        const angle = -Math.PI/2 + i*angleStep;
+        radarSvg += `<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(angle)*maxR}" y2="${cy+Math.sin(angle)*maxR}" stroke="#E8E6E1" stroke-width="0.8"/>`;
+      }
+
+      // If we have both emp and audit, draw both polygons
+      const drawPoly = (dims, color, opacity) => {
+        if(!dims) return '';
+        const pts = [];
+        scoredDims.forEach(([dim],i)=>{
+          const val = dims[dim] || 0;
+          const angle = -Math.PI/2 + i*angleStep;
+          const r = (val/5)*maxR;
+          pts.push(`${cx+Math.cos(angle)*r},${cy+Math.sin(angle)*r}`);
+        });
+        return `<polygon points="${pts.join(' ')}" fill="${color}" fill-opacity="${opacity}" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+      };
+
+      // Audit polygon (background)
+      if(auditDims) radarSvg += drawPoly(auditDims, '#8A887F', 0.1);
+      // Employee polygon (foreground)
+      if(empDims) radarSvg += drawPoly(empDims, '#1D9E75', 0.15);
+      // Blended polygon (topmost)
+      radarSvg += drawPoly(blendedDims, tier.color, 0.25);
+
+      // Data points and labels
+      scoredDims.forEach(([dim,val],i)=>{
+        const angle = -Math.PI/2 + i*angleStep;
+        const r = (val/5)*maxR;
+        const px = cx+Math.cos(angle)*r;
+        const py = cy+Math.sin(angle)*r;
+        // Point dot
+        radarSvg += `<circle cx="${px}" cy="${py}" r="5" fill="${tier.color}" stroke="white" stroke-width="2"/>`;
+        // Dimension label
+        const labelR = maxR + 28;
+        const lx = cx+Math.cos(angle)*labelR;
+        const ly = cy+Math.sin(angle)*labelR;
+        const anchor = Math.abs(Math.cos(angle))<0.1 ? 'middle' : Math.cos(angle)>0 ? 'start' : 'end';
+        radarSvg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central" class="radar-axis-label" font-family="system-ui">${DIM_LABELS[dim]}</text>`;
+        radarSvg += `<text x="${lx}" y="${ly+15}" text-anchor="${anchor}" dominant-baseline="central" class="radar-value-label" font-family="system-ui">${val.toFixed(1)}</text>`;
+      });
+
+      radarSvg += `</svg>`;
+
+      // Legend
+      let legendHtml = `<div style="display:flex;justify-content:center;gap:20px;margin-top:4px;margin-bottom:8px">`;
+      legendHtml += `<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)"><div style="width:12px;height:3px;background:${tier.color};border-radius:2px"></div>Blended</div>`;
+      if(empDims) legendHtml += `<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)"><div style="width:12px;height:3px;background:#1D9E75;border-radius:2px"></div>Employee</div>`;
+      if(auditDims) legendHtml += `<div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)"><div style="width:12px;height:3px;background:#8A887F;border-radius:2px"></div>Audit</div>`;
+      legendHtml += `</div>`;
+
+      html += `<div class="card" style="margin-bottom:16px;padding:2rem">
+        <div style="text-align:center;margin-bottom:16px">
+          <div class="tier-badge" style="background:${tier.bg};color:${tier.color};margin-bottom:8px;display:inline-flex">
+            <span class="tier-icons">${tier.icon}</span> ${tier.label}
+          </div>
+          <div style="font-size:2.2rem;font-weight:700">${composite.toFixed(1)} <span style="font-size:14px;font-weight:300;color:var(--muted)">/ 5</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">Physical Culture Index — Composite Score</div>
+        </div>
+        <div class="radar-wrap">${radarSvg}</div>
+        ${legendHtml}
+      </div>`;
+
+      // ─── Donut cards per dimension ───
+      html += `<div class="infographic-section-title">Dimension breakdown</div>`;
+      html += `<div class="donut-grid">`;
+      scoredDims.forEach(([dim,val])=>{
+        const eVal = empDims ? empDims[dim] : null;
+        const aVal = auditDims ? auditDims[dim] : null;
+        const hasExc = val >= EXCELLENCE_THRESHOLD;
+        const donutCirc = 2 * Math.PI * 42;
+        const donutOffset = donutCirc - (val/5)*donutCirc;
+        // Pick color based on score range
+        const dColor = val >= 4.0 ? '#8B5CF6' : val >= 3.0 ? '#1D9E75' : val >= 2.0 ? '#BA7517' : '#A32D2D';
+
+        html += `<div class="donut-card">
+          <div class="dim-icon" style="background:${dColor}15;color:${dColor}">${DIM_ICONS[dim]||'◇'}</div>
+          <div class="donut-card-dim">${DIM_LABELS[dim]}</div>
+          <div class="donut-wrap">
+            <svg viewBox="0 0 100 100">
+              <circle class="donut-bg" cx="50" cy="50" r="42"/>
+              <circle class="donut-fg" cx="50" cy="50" r="42"
+                stroke="${dColor}"
+                stroke-dasharray="${donutCirc}"
+                stroke-dashoffset="${donutOffset}"/>
+            </svg>
+            <div class="donut-center">
+              <div class="donut-score" style="color:${dColor}">${val.toFixed(1)}</div>
+              <div class="donut-of">/ 5</div>
+            </div>
+          </div>
+          <div class="donut-card-stats">
+            ${eVal!==null && eVal>0 ? `<div class="donut-stat"><div class="donut-stat-val" style="color:var(--accent)">${eVal.toFixed(1)}</div><div class="donut-stat-label">Employee</div></div>` : ''}
+            ${aVal!==null && aVal>0 ? `<div class="donut-stat"><div class="donut-stat-val" style="color:var(--muted)">${aVal.toFixed(1)}</div><div class="donut-stat-label">Audit</div></div>` : ''}
+          </div>
+          ${hasExc ? '<div class="exc-inline">★ Excellence</div>' : ''}
+          <div class="dim-description">${DIM_DESCS[dim]||''}</div>
+        </div>`;
+      });
+      html += `</div>`;
+
+      // ─── Excellence summary ───
+      if(excBadges.length){
+        html += `<div class="card" style="margin-top:16px;padding:1.2rem 1.6rem">
+          <div class="infographic-section-title" style="border:none;margin-bottom:8px;padding:0">Dimension excellence awards</div>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Recognised independently for scoring ${EXCELLENCE_THRESHOLD}.0+ — even if the overall tier is lower.</p>
+          <div class="exc-badges">
+            ${excBadges.map(b=>`<div class="exc-badge"><span class="exc-badge-star">★</span> ${DIM_LABELS[b.dim]} <span style="font-weight:300;color:#7C3AED">${b.score.toFixed(1)}</span></div>`).join('')}
+          </div>
+        </div>`;
+      }
+    }
+
+  } else if(activeTab==='employee'){
+    if(!empPerQ){
+      html += `<div class="empty"><div class="empty-icon">◇</div><h3>No employee responses</h3><p>Employee questionnaire results will appear here.</p></div>`;
+    } else {
+      html += `<div class="card">
+        <div class="card-header"><div class="card-label">Average score per question — ${empEntries.length} respondent${empEntries.length!==1?'s':''}</div></div>`;
+      let lastCat='';
+      empPerQ.forEach(q=>{
+        if(q.cat!==lastCat){
+          html += `<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--mid);margin:${lastCat?'18px':'0'} 0 10px;font-weight:400">${q.cat}</div>`;
+          lastCat=q.cat;
+        }
+        html += `<div class="eq-row">
+          <div class="eq-q">${q.text}</div>
+          <div class="eq-track"><div class="eq-fill" style="width:${(q.avg/5)*100}%"></div></div>
+          <div class="eq-val">${q.avg.toFixed(1)}</div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+  } else if(activeTab==='audit'){
+    const auditEntry = auditEntries[auditEntries.length-1];
+    if(!auditEntry){
+      html += `<div class="empty"><div class="empty-icon">◇</div><h3>No audit submitted</h3><p>Audit scores will appear here once an assessor submits.</p></div>`;
+    } else {
+      html += `<div class="card">
+        <div class="card-header"><div class="card-label">Workplace Audit — Criterion Scores</div></div>`;
+      DIMS.forEach(dim=>{
+        html += `<div class="audit-dim-head">${DIM_LABELS[dim]}</div>`;
+        AUDIT_ITEMS[dim].forEach(it=>{
+          const sc = auditEntry.scores[it.id];
+          const v = sc!==undefined?sc:'-';
+          html += `<div class="audit-item">
+            <div class="audit-item-label">${it.label}</div>
+            <div class="audit-item-bar"><div class="audit-item-fill" style="width:${sc?sc/5*100:0}%"></div></div>
+            <div class="audit-item-score">${v}</div>
+          </div>`;
+        });
+      });
+      html += `</div>`;
+    }
+
+  } else if(activeTab==='qualitative'){
+    // Employee open responses
+    const empOpen = empEntries.filter(e=>OPEN_EMP_QS.some(q=>e.answers[q.id]));
+    const hasLead = leadEntries.length>0;
+    const hasDes = desEntries.length>0;
+    if(!empOpen.length && !hasLead && !hasDes){
+      html += `<div class="empty"><div class="empty-icon">◇</div><h3>No qualitative responses</h3><p>Open-ended responses from all questionnaires will appear here.</p></div>`;
+    } else {
+      // Leadership
+      if(hasLead){
+        html += `<div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-label">Leadership Responses</div><span class="group-badge gb-leadership">Leadership</span></div>`;
+        leadEntries.forEach((e,i)=>{
+          if(i>0) html+=`<div style="border-top:2px solid var(--off-white);margin:18px 0"></div>`;
+          LEADERSHIP_QS.forEach(q=>{
+            if(e.answers[q.id]){
+              html += `<div class="open-resp">
+                <div class="open-q">${q.text}</div>
+                <div class="open-a">"${e.answers[q.id]}"</div>
+              </div>`;
+            }
+          });
+        });
+        html += `</div>`;
+      }
+      // Design
+      if(hasDes){
+        html += `<div class="card" style="margin-bottom:16px">
+          <div class="card-header"><div class="card-label">Design Team Responses</div><span class="group-badge gb-design">Design Team</span></div>`;
+        desEntries.forEach((e,i)=>{
+          if(i>0) html+=`<div style="border-top:2px solid var(--off-white);margin:18px 0"></div>`;
+          DESIGN_QS.forEach(q=>{
+            if(e.answers[q.id]){
+              html += `<div class="open-resp">
+                <div class="open-q">${q.text}</div>
+                <div class="open-a">"${e.answers[q.id]}"</div>
+              </div>`;
+            }
+          });
+        });
+        html += `</div>`;
+      }
+      // Employee open
+      if(empOpen.length){
+        html += `<div class="card">
+          <div class="card-header"><div class="card-label">Employee Open Responses</div><span class="group-badge gb-employee">Employee</span></div>`;
+        OPEN_EMP_QS.forEach(q=>{
+          html += `<div style="font-size:13px;font-weight:500;margin:14px 0 8px">${q.text}</div>`;
+          empOpen.forEach(e=>{
+            if(e.answers[q.id]){
+              html += `<div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:6px;padding-left:12px;border-left:2px solid var(--off-white)">"${e.answers[q.id]}"</div>`;
+            }
+          });
+        });
+        html += `</div>`;
+      }
+    }
+
+  } else if(activeTab==='responses'){
+    html += `<div class="card">
+      <div class="card-header">
+        <div class="card-label">All submissions — ${totalResponses} total</div>
+        <button class="export-btn" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+      <table class="resp-table">
+        <thead><tr><th>#</th><th>Group</th><th>Date</th><th>Likert avg</th></tr></thead>
+        <tbody>`;
+    entries.sort((a,b)=>b.ts-a.ts).forEach((e,i)=>{
+      const date = new Date(e.ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+      let avg = '-';
+      if(e.group==='employee'){
+        const vals = EMPLOYEE_QS.map(q=>e.answers[q.id]).filter(Boolean);
+        if(vals.length) avg = (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+      } else if(e.group==='audit'){
+        const vals = Object.values(e.scores||{}).filter(Boolean);
+        if(vals.length) avg = (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+      }
+      html += `<tr>
+        <td>${i+1}</td>
+        <td><span class="group-badge gb-${e.group}">${e.group}</span></td>
+        <td>${date}</td>
+        <td>${avg}</td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+
+  app.innerHTML = html;
+}
+
+
+/* ─── CSV Export ─── */
+function exportCSV(){
+  const entries = loadAll();
+  let csv = 'Group,Date,';
+  // All possible IDs
+  const allIds = [...EMPLOYEE_QS.map(q=>q.id),...OPEN_EMP_QS.map(q=>q.id),...LEADERSHIP_QS.map(q=>q.id),...DESIGN_QS.map(q=>q.id),...Object.values(AUDIT_ITEMS).flat().map(i=>i.id)];
+  csv += allIds.join(',') + '\n';
+  entries.forEach(e=>{
+    const date = new Date(e.ts).toISOString().split('T')[0];
+    csv += `${e.group},${date},`;
+    const vals = allIds.map(id=>{
+      const v = e.answers?.[id] ?? e.scores?.[id] ?? '';
+      return typeof v==='string' ? `"${v.replace(/"/g,'""')}"` : v;
+    });
+    csv += vals.join(',') + '\n';
+  });
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download='pci-results.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+render();
+</script>
+</body>
+</html>
